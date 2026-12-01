@@ -12,6 +12,7 @@ import { createPayments, getPaymentStatus, getBatchStatus, manualSettlePayment }
 import { getBankAccountRequirements, getCountryPaymentMethods } from "../controllers/bankRequirements.controller";
 import { verifyBankAccount } from "../controllers/bankVerification.controller";
 import { getAccountCapabilities, queryPaymentCapabilities } from "../controllers/capabilities.controller";
+import { getBankConnections, upsertBankConnection, disconnectBankConnection } from "../controllers/bankConnections.controller";
 
 const router = Router();
 
@@ -62,6 +63,14 @@ router.post("/create-payment", makePayment);
 router.post("/schedule-payment", schedulePayment);
 router.post("/cancel-scheduled-payment", cancelScheduledPayments);
 router.post("/disconnect-chiizu", disconnectChiizu);
+
+// Bank Connections (Work Item #36 - Hosted Bank API Key Management)
+router.get("/bank-connections", getBankConnections);
+router.get("/v1/bank-connections", getBankConnections);
+router.post("/bank-connections", upsertBankConnection);
+router.post("/v1/bank-connections", upsertBankConnection);
+router.post("/bank-connections/:id/disconnect", disconnectBankConnection);
+router.post("/v1/bank-connections/:id/disconnect", disconnectBankConnection);
 
 
 // AlphaPay

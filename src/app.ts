@@ -39,6 +39,11 @@ app.get(["/bc", "/bc-client"], (req, res) => {
     res.sendFile(path.join(publicDir, "bc.html"));
 });
 
+// Serve Hosted Connect Bank Portal (Work Item #36)
+app.get(["/connect-bank", "/portal/connect-bank"], (req, res) => {
+    res.sendFile(path.join(publicDir, "connect-bank.html"));
+});
+
 
 // Support root paths and /api prefix
 app.use("/", router);

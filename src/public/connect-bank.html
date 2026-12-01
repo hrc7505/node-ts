@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chiizu — Connect Your Bank</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --warn: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #334155;
+      }
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 32px 16px;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    h2 { margin: 0 0 16px; font-size: 16px; }
+    p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+    input, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+    }
+    button {
+      margin-top: 14px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--border);
+      margin-top: 0;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+    .connected { background: rgba(22, 163, 74, 0.15); color: var(--ok); }
+    .expiring, .pending { background: rgba(217, 119, 6, 0.15); color: var(--warn); }
+    .failed, .expired, .disconnected { background: rgba(220, 38, 38, 0.15); color: var(--danger); }
+    .notice {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Chiizu Bank Connections</h1>
+      <p class="sub">
+        Add or rotate your bank API keys here. Keys stay in Chiizu and are never sent to Business Central —
+        Business Central only reads non-secret connection status metadata via <code>GET /bank-connections</code>.
+      </p>
+
+      <form id="connectForm">
+        <div class="grid">
+          <div>
+            <label for="bankName">Bank Name *</label>
+            <input id="bankName" required placeholder="e.g. RBC, TD Commercial, BMO" />
+          </div>
+          <div>
+            <label for="connId">Connection ID (optional)</label>
+            <input id="connId" placeholder="Leave blank to auto-generate or enter existing ID" />
+          </div>
+          <div>
+            <label for="apiKey">Bank API Key *</label>
+            <input id="apiKey" type="password" required placeholder="sk_live_..." />
+          </div>
+          <div>
+            <label for="status">Status</label>
+            <select id="status">
+              <option value="connected">connected</option>
+              <option value="pending">pending</option>
+              <option value="expiring">expiring</option>
+              <option value="expired">expired</option>
+              <option value="failed">failed</option>
+            </select>
+          </div>
+          <div>
+            <label for="expiresOn">Expires On</label>
+            <input id="expiresOn" type="date" />
+          </div>
+          <div>
+            <label for="statusReason">Status Message</label>
+            <input id="statusReason" placeholder="API key active" />
+          </div>
+        </div>
+        <button type="submit">Save Bank Connection</button>
+        <div id="formMsg" class="notice"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Configured Connections</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Bank</th>
+            <th>Status</th>
+            <th>Expires On</th>
+            <th>Message</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="connBody">
+          <tr><td colspan="6">Loading...</td></tr>
+        </tbody>
+      </table>
+      <p class="notice">After saving changes here, click <strong>Refresh Bank Connections</strong> on the Chiizu Setup page in Business Central.</p>
+    </div>
+  </div>
+
+  <script>
+    const defaultExpiry = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+    document.getElementById("expiresOn").value = defaultExpiry;
+
+    async function loadConnections() {
+      const res = await fetch("/bank-connections");
+      const data = await res.json();
+      const tbody = document.getElementById("connBody");
+      const rows = data.connections || [];
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6">No bank connections configured.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(c => `
+        <tr>
+          <td><code>${escapeHtml(c.id)}</code></td>
+          <td>${escapeHtml(c.bank_name)}</td>
+          <td><span class="badge ${escapeHtml(c.status)}">${escapeHtml(c.status)}</span></td>
+          <td>${escapeHtml(c.expires_on || "")}</td>
+          <td>${escapeHtml(c.status_reason || "")}</td>
+          <td>
+            ${c.status !== "disconnected" ? `<button class="secondary" onclick="disconnectConn('${escapeHtml(c.id)}')">Disconnect</button>` : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    async function disconnectConn(id) {
+      await fetch(`/bank-connections/${encodeURIComponent(id)}/disconnect`, { method: "POST" });
+      await loadConnections();
+    }
+
+    document.getElementById("connectForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        id: document.getElementById("connId").value.trim() || undefined,
+        bank_name: document.getElementById("bankName").value.trim(),
+        api_key: document.getElementById("apiKey").value,
+        status: document.getElementById("status").value,
+        expires_on: document.getElementById("expiresOn").value,
+        status_reason: document.getElementById("statusReason").value.trim() || undefined,
+      };
+      const res = await fetch("/bank-connections", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const msg = document.getElementById("formMsg");
+      if (res.ok) {
+        msg.textContent = "Saved! Click 'Refresh Bank Connections' in Business Central to sync.";
+        document.getElementById("apiKey").value = "";
+        await loadConnections();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        msg.textContent = "Error: " + (err.error || res.statusText);
+      }
+    });
+
+    loadConnections();
+  </script>
+</body>
+</html>
